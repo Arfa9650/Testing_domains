@@ -47,6 +47,7 @@
   }
 
   var LOG_KEY = "site:log";
+  var TRACK_WAIT_MS = 8000;
   function addLog(entry) {
     var list = load(LOG_KEY, []);
     list.unshift(entry);
@@ -59,16 +60,27 @@
     return whenReady(10000).then(function (p) {
       var entry = { at: Date.now(), type: type, payload: payload, page: location.pathname };
       if (!p) { entry.result = "not loaded"; addLog(entry); toast("track(" + type + ") skipped: Pushpine not loaded", true); return false; }
-      return Promise.resolve(p.track(type, payload)).then(function (ok) {
-        entry.result = ok ? "accepted" : "false";
-        addLog(entry);
-        toast("track(" + type + ") → " + (ok ? "accepted" : "false (not subscribed / no consent?)"), !ok);
+      var settled = false;
+      var answer = Promise.resolve(p.track(type, payload)).then(function (ok) {
+        entry.result = (settled ? "late answer: " : "") + (ok ? "accepted" : "false");
+        addLog(Object.assign({}, entry, { at: Date.now() }));
+        toast("track(" + type + ") → " + entry.result + (ok ? "" : " (not subscribed / no consent?)"), !ok);
         return ok;
       }, function (err) {
         entry.result = "error: " + (err && err.message || err);
         addLog(entry); toast("track(" + type + ") threw", true);
         return false;
       });
+      var timeout = new Promise(function (resolve) {
+        setTimeout(function () {
+          if (entry.result) return resolve(false);
+          settled = true;
+          addLog(Object.assign({}, entry, { result: "no answer after " + TRACK_WAIT_MS / 1000 + " s (still waiting)" }));
+          toast("track(" + type + ") has not answered after " + TRACK_WAIT_MS / 1000 + " s", true);
+          resolve(false);
+        }, TRACK_WAIT_MS);
+      });
+      return Promise.race([answer, timeout]);
     });
   }
 
@@ -191,6 +203,8 @@
     if (url.pathname === "/" || url.pathname === "/index.html") return { kind: "home", s: "fallback", text: "site home (fallback)" };
     return { kind: "other", s: "fallback", text: url.pathname };
   }
+  // The worker opens push.data.url (its pushLink); a top-level url is read too, in case the payload moves it.
+  function linkOf(payload) { return (payload.data && typeof payload.data === "object" && payload.data.url) || payload.url; }
   var PLACEHOLDER = /\{\{[^}]*\}\}|\{%[^%]*%\}|\[\[[^\]]*\]\]|%[A-Za-z_.]+%|\$\{[^}]*\}|\bundefined\b|\bnull\b|\bNaN\b/;
 
   function analyze(payload) {
@@ -211,13 +225,13 @@
     else if (iconP) checks.push(["Image", "actual", "no large image; icon is the product image: " + iconP.title]);
     else checks.push(["Image", "missing", "no image" + (payload.icon ? " (icon: " + payload.icon + ")" : "")]);
 
-    var link = classifyLink(payload.url);
+    var link = classifyLink(linkOf(payload));
     checks.push(["Link", link.s, link.text]);
     (Array.isArray(payload.actions) ? payload.actions : []).forEach(function (a) {
       if (a && a.url) { var al = classifyLink(a.url); checks.push(["Button “" + (a.title || a.action) + "”", al.s, al.text]); }
     });
 
-    var hit = PLACEHOLDER.exec(text + "\n" + (payload.url || ""));
+    var hit = PLACEHOLDER.exec(text + "\n" + (linkOf(payload) || ""));
     checks.push(["Template tags", hit ? "bad" : "actual", hit ? "unrendered or empty tag: " + hit[0] : "none left unrendered"]);
     return { checks: checks, linkKind: link.kind };
   }
@@ -268,7 +282,8 @@
     navigator.serviceWorker.addEventListener("message", function (e) {
       var m = e.data;
       if (!m || (m.type !== "NOTIFICATION_CLICK" && m.type !== "NOTIFICATION_ACTION") || !m.data) return;
-      var click = { at: Date.now(), url: m.url, action: m.action || null, payload: m.data.data || m.data };
+      // m.data is the whole push payload (title, body, image, icon, actions, data: { url }, campaignId).
+      var click = { at: Date.now(), url: m.url, action: m.action || null, payload: m.data };
       save(CLICK_KEY, click);
       showLandingBanner();
     });
