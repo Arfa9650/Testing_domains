@@ -156,10 +156,11 @@
     var page = document.body.dataset.page || "";
     var count = cartTotals(cartLines(getCart())).itemCount;
     var links = [
-      ["/", "Shop", "home"], ["/cart.html", "Cart (" + count + ")", "cart"], ["/inbox.html", "Inbox", "inbox"],
-      ["/shop.html", "Simulator", "sim"], ["/page-one.html", "Page one", "p1"], ["/page-two.html", "Page two", "p2"]
+      ["/", "shop", "home"], ["/cart.html", "cart[" + count + "]", "cart"], ["/inbox.html", "inbox", "inbox"],
+      ["/shop.html", "simulator", "sim"], ["/page-one.html", "page_one", "p1"], ["/page-two.html", "page_two", "p2"]
     ];
-    var html = '<div class="inner"><a class="logo" href="/">Testing store</a><nav aria-label="Site">' +
+    var html = '<div class="inner"><a class="logo" href="/" aria-label="Testing store home"><span class="user">root@testing-store</span>:<span class="path">~' +
+      esc(location.pathname.replace(/\.html$/, "").replace(/^\/$/, "")) + '</span>$</a><nav aria-label="Site">' +
       links.map(function (l) { return '<a href="' + l[0] + '"' + (l[2] === page ? ' aria-current="page"' : "") + ">" + esc(l[1]) + "</a>"; }).join("") +
       '</nav><span class="pill" id="push-pill">push: loading…</span></div>';
     var h = $(".site-header");
@@ -170,13 +171,13 @@
   function updatePill() {
     var pill = $("#push-pill"); if (!pill) return;
     var perm = window.Notification ? Notification.permission : "unsupported";
-    pill.textContent = "push: " + (api() ? "ready" : "loading…") + " · " + perm;
+    pill.textContent = "uplink:" + (api() ? "online" : "sync…") + " · notify:" + perm;
     pill.className = "pill " + (api() && perm === "granted" ? "ok" : perm === "denied" ? "bad" : "muted");
   }
   function renderFooter() {
     var f = document.createElement("footer");
     f.className = "site-footer";
-    f.innerHTML = "Test store for Pushpine staging and Sleeknote. Every track() call is logged on the <a href=\"/shop.html\">Simulator</a> page.";
+    f.innerHTML = "test rig for pushpine staging + sleeknote. every track() call is logged in <a href=\"/shop.html\">./simulator</a>.";
     document.body.appendChild(f);
   }
 
@@ -468,14 +469,16 @@
     },
 
     inbox: function () {
-      var hideBefore = load("site:inboxClearedAt", 0);
+      var hideBefore = load("site:inboxClearedAt", 0), lastHtml = null;
       function draw() {
         readShown().then(function (list) {
           list = list.filter(function (e) { return e.shownAt > hideBefore; });
           $("#inbox-count").textContent = list.length + " notification(s)";
-          $("#inbox").innerHTML = list.length ? list.map(function (e) {
+          var html = list.length ? list.map(function (e) {
             return "<section>" + noteHtml(e, "Received " + new Date(e.shownAt).toLocaleString()) + "</section>";
           }).join("") : '<section class="muted">Nothing received yet. Subscribe on the Simulator page, trigger a flow, then wait for the campaign delay.</section>';
+          // Redraw only on a change, so an open "Raw payload" stays open.
+          if (html !== lastHtml) { lastHtml = html; $("#inbox").innerHTML = html; }
         });
       }
       $("#inbox-clear").addEventListener("click", function () { hideBefore = Date.now(); save("site:inboxClearedAt", hideBefore); draw(); });
