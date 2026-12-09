@@ -108,12 +108,16 @@
     lines.forEach(function (l) { value += Number(l.p.price) * l.qty; count += l.qty; });
     return { value: money(value), itemCount: count };
   }
-  // Cart-level events carry the top item's name and image (no productId / url, so the
-  // notification's link should come from recoveryUrl, not from a product).
+  // Cart-level events carry the top item too: Pushpine's basket automation keeps its title and price
+  // ({{product_name}}, {{product_price}}), and flows map title, price, url, imageUrl and productId to
+  // event.product_*. The push's link still comes from recoveryUrl.
   function cartPayload(cartId, lines) {
     var t = cartTotals(lines);
     var out = { cartId: cartId, value: t.value, currency: CURRENCY, itemCount: t.itemCount, recoveryUrl: cartRecoveryUrl(cartId, lines) };
-    if (lines[0]) { out.title = lines[0].p.title; out.imageUrl = imageUrl(lines[0].p); }
+    if (lines[0]) {
+      var p = lines[0].p;
+      out.productId = p.id; out.title = p.title; out.price = p.price; out.url = productUrl(p); out.imageUrl = imageUrl(p);
+    }
     return out;
   }
   function purchasePayload(orderId, cartId, lines) {
@@ -207,13 +211,24 @@
   function linkOf(payload) { return (payload.data && typeof payload.data === "object" && payload.data.url) || payload.url; }
   var PLACEHOLDER = /\{\{[^}]*\}\}|\{%[^%]*%\}|\[\[[^\]]*\]\]|%[A-Za-z_.]+%|\$\{[^}]*\}|\bundefined\b|\bnull\b|\bNaN\b/;
 
+  // Pushpine's automation templates' own copy (push-builder templates.ts): a push that still says this has no tags.
+  var TEMPLATE_COPY = {
+    "You left something in your cart": "Abandoned cart", "Still thinking it over?": "Abandoned browsing",
+    "A price just dropped": "Price drop", "It's back in stock": "Back in stock"
+  };
+  var TAG_FALLBACK_TEXT = /\byour item\b/i; // {{product_name | your item}}
+
   function analyze(payload) {
     payload = payload || {};
     var text = [payload.title, payload.body].filter(function (s) { return typeof s === "string"; }).join("\n");
     var checks = [];
 
+    var template = TEMPLATE_COPY[payload.title];
+    if (template) checks.push(["Content", "fallback", "the " + template + " template's built-in text, with no tags in it; add {{product_name}} and the other tags to the push to test them"]);
+
     var names = CATALOG.filter(function (p) { return text.indexOf(p.title) >= 0; }).map(function (p) { return p.title; });
-    checks.push(["Product name", names.length ? "actual" : "fallback", names.length ? names.join(", ") : "no product name in title/body"]);
+    checks.push(["Product name", names.length ? "actual" : "fallback", names.length ? names.join(", ") :
+      TAG_FALLBACK_TEXT.test(text) ? "the tag's fallback text (“your item”): the product name was missing" : "no product name in title/body"]);
 
     var prices = priceCandidates().filter(function (v) { return text.indexOf(v) >= 0 || text.indexOf(v.replace(".", ",")) >= 0; });
     checks.push(["Price / value", prices.length ? "actual" : "fallback", prices.length ? prices.join(", ") : "no price or cart value we sent appears in title/body"]);
@@ -221,7 +236,8 @@
     var imgP = payload.image ? ourProductFromImage(payload.image) : null;
     var iconP = payload.icon ? ourProductFromImage(payload.icon) : null;
     if (imgP) checks.push(["Image", "actual", "product image: " + imgP.title]);
-    else if (payload.image) checks.push(["Image", "fallback", "not a product image: " + payload.image]);
+    else if (payload.image && /\/template-images\//.test(payload.image)) checks.push(["Image", "fallback", "the template's built-in picture, not {{product_image}}: " + payload.image]);
+    else if (payload.image) checks.push(["Image", "fallback", "not a product image (the tag's fallback is the site logo): " + payload.image]);
     else if (iconP) checks.push(["Image", "actual", "no large image; icon is the product image: " + iconP.title]);
     else checks.push(["Image", "missing", "no image" + (payload.icon ? " (icon: " + payload.icon + ")" : "")]);
 
@@ -353,6 +369,12 @@
       $("#cart-body").addEventListener("click", function (e) {
         var b = e.target.closest("button[data-id]"); if (!b) return;
         changeQty(b.dataset.id, Number(b.dataset.d)); draw();
+      });
+      $("#new-cart").addEventListener("click", function () {
+        var c = getCart();
+        setCart({ id: "c-" + rand(), items: c.items });
+        toast("New cartId " + getCart().id + " (same items). Change the cart to send cart_updated for it.");
+        draw();
       });
       $("#start").addEventListener("click", function () {
         var c = getCart(), pl = cartPayload(c.id, cartLines(c));
