@@ -26,14 +26,14 @@
     }
     function frame(t) {
       requestAnimationFrame(frame);
-      if (document.hidden || t - last < 55) return;
+      if (document.hidden || t - last < 90) return;
       last = t;
-      ctx.fillStyle = "rgba(3, 7, 4, 0.14)";
+      ctx.fillStyle = "rgba(3, 7, 4, 0.12)";
       ctx.fillRect(0, 0, c.width, c.height);
       ctx.font = size + "px ui-monospace, Menlo, monospace";
       for (var i = 0; i < cols.length; i++) {
         var y = cols[i] * size;
-        ctx.fillStyle = Math.random() < 0.06 ? "#d9ffe4" : "#33ff66";
+        ctx.fillStyle = Math.random() < 0.03 ? "#b8eccb" : "#3fae69";
         ctx.fillText(GLYPHS[rnd(GLYPHS.length)], i * size, y);
         cols[i] = y > c.height && Math.random() > 0.975 ? 0 : cols[i] + 1;
       }
@@ -91,7 +91,7 @@
       h.classList.add("glitch");
       h.innerHTML = '<span class="txt"></span><span class="cursor" aria-hidden="true">█</span>';
       h.setAttribute("aria-label", text);
-      decode(h.querySelector(".txt"), text, 700);
+      decode(h.querySelector(".txt"), text, 450);
     });
   }
   function glitchLoop() {
@@ -101,8 +101,8 @@
       if (!all.length || document.hidden) return;
       var h = all[rnd(all.length)];
       h.classList.add("is-glitching");
-      setTimeout(function () { h.classList.remove("is-glitching"); }, 360);
-    }, 3800);
+      setTimeout(function () { h.classList.remove("is-glitching"); }, 300);
+    }, 14000);
   }
 
   // ---------- boot screen ----------
