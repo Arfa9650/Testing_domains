@@ -3,64 +3,37 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Pushpine event simulator</title>
-  <style>
-    :root { color-scheme: light; font-family: system-ui, sans-serif; font-size: 14px; }
-    body { margin: 0; padding: 1.5rem; background: #f6f7f9; color: #18202a; }
-    main { max-width: 760px; margin: 0 auto; display: grid; gap: 1rem; }
-    h1 { font-size: 1.15rem; margin: 0; }
-    h2 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: .04em; color: #5b6573; margin: 0 0 .5rem; }
-    section { background: #fff; border: 1px solid #dfe3e8; border-radius: 8px; padding: .9rem 1rem; }
-    .row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
-    label { display: grid; gap: .2rem; font-size: .75rem; color: #5b6573; }
-    input { font: inherit; padding: .3rem .45rem; border: 1px solid #c9cfd6; border-radius: 4px; width: 9rem; }
-    input[type=checkbox] { width: auto; }
-    button { font: inherit; padding: .4rem .7rem; border: 1px solid #18202a; border-radius: 4px; background: #fff; cursor: pointer; }
-    button:hover { background: #eef1f4; }
-    button.flow { background: #18202a; color: #fff; }
-    #status span { margin-right: 1rem; }
-    .ok { color: #1a7f37; } .bad { color: #c0392b; } .muted { color: #5b6573; }
-    #log { font: 12px ui-monospace, Menlo, monospace; max-height: 340px; overflow: auto; white-space: pre-wrap; margin: 0; }
-    #log div { padding: .25rem 0; border-bottom: 1px solid #eef1f4; }
-  </style>
+  <title>Simulator · Testing store</title>
+  <link rel="stylesheet" href="/assets/site.css">
   <!-- Push notifications loader -->
   <script src="https://cdn.staging.pushpine.com/loader/v1.js" async data-account-id="01a1a0f8-d9b8-7641-b1c8-876f1c0e6319" data-website-id="01a1a32a-72d9-71ac-aa05-8972451863d2" data-token="d3b6a3b60ce71a3542690c506c57421c384b8442daa75587781ca50a436e5036" data-config-version="1" data-stub-path="/push-sw.js" data-stub-scope="/push-sw/"></script>
+  <script src="/assets/site.js" defer></script>
 </head>
-<body>
+<body data-page="sim">
 <main>
-  <div class="row" style="justify-content: space-between">
-    <h1>Pushpine event simulator</h1>
-    <a href="/">Home</a>
-  </div>
-
   <section>
-    <h2>Setup</h2>
-    <div id="status" class="row">
-      <span>Loader: <b id="st-loader" class="muted">waiting…</b></span>
-      <span>Permission: <b id="st-perm" class="muted">?</b></span>
-    </div>
-    <div class="row" style="margin-top:.6rem">
-      <button data-act="optIn">Opt in (subscribe)</button>
+    <h1>Event simulator</h1>
+    <p class="muted"><code>track()</code> only sends once this browser is subscribed and consent is granted; otherwise it resolves <code>false</code>.</p>
+    <div class="row">
+      <button class="primary" data-act="optIn">Opt in (subscribe)</button>
       <button data-act="consentOn">Grant tracking consent</button>
       <button data-act="consentOff">Revoke consent</button>
       <button data-act="debugOn">Debug on</button>
       <button data-act="debugOff">Debug off</button>
     </div>
-    <p class="muted" style="margin:.6rem 0 0">track() only sends once this browser is subscribed and consent is granted; otherwise it resolves <code>false</code>.</p>
   </section>
 
   <section>
     <h2>Values</h2>
     <div class="row">
+      <label>Product <select id="productId" style="font:inherit;padding:.3rem"></select></label>
       <label>cartId <input id="cartId" value="c-1"></label>
-      <label>productId <input id="productId" value="42"></label>
       <label>orderId <input id="orderId" value="1042"></label>
-      <label>currency <input id="currency" value="EUR"></label>
-      <label>shop URL <input id="base" value="https://shop.example" style="width:12rem"></label>
     </div>
     <div class="row" style="margin-top:.6rem">
-      <label style="display:flex;gap:.35rem;align-items:center"><input type="checkbox" id="freshIds"> New cartId / orderId each flow run</label>
+      <label class="inline"><input type="checkbox" id="freshIds"> New cartId / orderId each flow run</label>
     </div>
+    <p class="muted">The simulated cart is 2 × the chosen product. Links point at this site's real product and cart pages.</p>
   </section>
 
   <section>
@@ -77,113 +50,18 @@
   <section>
     <h2>Flows</h2>
     <div class="row">
-      <button class="flow" data-flow="abandon">Abandoned cart (no purchase)</button>
-      <button class="flow" data-flow="abandonCheckout">Abandoned checkout (no purchase)</button>
-      <button class="flow" data-flow="browse">Browse abandonment (view only)</button>
-      <button class="flow" data-flow="full">Full purchase</button>
-      <button class="flow" data-flow="script">Run the 6-call script</button>
+      <button class="primary" data-flow="abandon">Case 1: abandoned cart</button>
+      <button class="primary" data-flow="browse">Case 2: browse abandonment</button>
+      <button class="primary" data-flow="abandonCheckout">Abandoned checkout</button>
+      <button class="primary" data-flow="full">Full purchase</button>
+      <button data-flow="literal">Original 6 calls (literal values)</button>
     </div>
   </section>
 
   <section>
-    <div class="row" style="justify-content: space-between"><h2>Log</h2><button data-act="clear">Clear</button></div>
-    <pre id="log"></pre>
+    <div class="row between"><h2>Log (all pages)</h2><button data-act="clear">Clear</button></div>
+    <div id="log" class="log"></div>
   </section>
 </main>
-
-<script>
-(function () {
-  var $ = function (id) { return document.getElementById(id); };
-  var v = function (id) { return $(id).value.trim(); };
-
-  function log(text, cls) {
-    var line = document.createElement("div");
-    line.className = cls || "";
-    line.textContent = new Date().toLocaleTimeString() + "  " + text;
-    $("log").prepend(line);
-    console.log("[simulator]", text);
-  }
-
-  // Payload builders: same shapes as the snippet in the brief, driven by the Values fields.
-  var payloads = {
-    product_viewed:   function () { return { productId: v("productId"), url: v("base") + "/products/" + v("productId") }; },
-    add_to_cart:      function () { return { productId: v("productId"), quantity: 1, price: "9.50", currency: v("currency") }; },
-    cart_updated:     function () { return { cartId: v("cartId"), value: "19.00", currency: v("currency"), itemCount: 2, recoveryUrl: v("base") + "/cart" }; },
-    checkout_started: function () { return { cartId: v("cartId"), value: "19.00", currency: v("currency") }; },
-    purchase:         function () { return { orderId: v("orderId"), value: "59.90", currency: v("currency") }; }
-  };
-
-  var flows = {
-    browse:          ["product_viewed"],
-    abandon:         ["product_viewed", "add_to_cart", "cart_updated"],
-    abandonCheckout: ["product_viewed", "add_to_cart", "cart_updated", "checkout_started"],
-    full:            ["product_viewed", "add_to_cart", "cart_updated", "checkout_started", "purchase"],
-    // The exact order from the brief, including the repeated purchase (same orderId: tests dedupe).
-    script:          ["cart_updated", "checkout_started", "purchase", "product_viewed", "add_to_cart", "purchase"]
-  };
-
-  function api() { return window.pushpine && typeof window.pushpine.track === "function" ? window.pushpine : null; }
-
-  function send(type) {
-    var p = api();
-    var payload = payloads[type]();
-    if (!p) { log(type + " skipped: pushpine is not loaded", "bad"); return Promise.resolve(false); }
-    log("→ track(\"" + type + "\", " + JSON.stringify(payload) + ")");
-    return Promise.resolve(p.track(type, payload)).then(function (ok) {
-      log("← " + type + ": " + (ok ? "accepted" : "false (not subscribed, no consent, or rejected — turn Debug on)"), ok ? "ok" : "bad");
-      return ok;
-    }, function (err) {
-      log("← " + type + " threw: " + (err && err.message || err), "bad");
-      return false;
-    });
-  }
-
-  function rand() { return Math.random().toString(36).slice(2, 7); }
-
-  async function runFlow(name) {
-    if ($("freshIds").checked) {
-      $("cartId").value = "c-" + rand();
-      $("orderId").value = String(Math.floor(1000 + Math.random() * 9000));
-    }
-    log("=== flow: " + name + " (cartId " + v("cartId") + ", orderId " + v("orderId") + ") ===", "muted");
-    for (var i = 0; i < flows[name].length; i++) {
-      await send(flows[name][i]);
-      await new Promise(function (r) { setTimeout(r, 400); });
-    }
-    log("=== flow done: " + name + " ===", "muted");
-  }
-
-  var actions = {
-    optIn: function () {
-      var p = api(); if (!p) return log("pushpine is not loaded", "bad");
-      Promise.resolve(p.optIn()).then(function (r) { log("optIn → " + r, r === "subscribed" ? "ok" : ""); refresh(); });
-    },
-    consentOn:  function () { var p = api(); if (p) { p.consent(true);  log("consent(true)"); } },
-    consentOff: function () { var p = api(); if (p) { p.consent(false); log("consent(false)"); } },
-    debugOn:    function () { var p = api(); if (p) { p.setDebug(true);  log("setDebug(true): loader logs now in the console"); } },
-    debugOff:   function () { var p = api(); if (p) { p.setDebug(false); log("setDebug(false)"); } },
-    clear:      function () { $("log").textContent = ""; }
-  };
-
-  document.addEventListener("click", function (e) {
-    var b = e.target.closest("button"); if (!b) return;
-    if (b.dataset.ev) send(b.dataset.ev);
-    else if (b.dataset.flow) runFlow(b.dataset.flow);
-    else if (b.dataset.act) actions[b.dataset.act]();
-  });
-
-  function refresh() {
-    var p = api();
-    $("st-loader").textContent = p ? "ready (" + p.version + ")" : "waiting…";
-    $("st-loader").className = p ? "ok" : "muted";
-    var perm = window.Notification ? Notification.permission : "unsupported";
-    $("st-perm").textContent = perm;
-    $("st-perm").className = perm === "granted" ? "ok" : perm === "denied" ? "bad" : "muted";
-  }
-  var tries = 0;
-  var timer = setInterval(function () { refresh(); if (api() || ++tries > 40) clearInterval(timer); }, 250);
-  refresh();
-})();
-</script>
 </body>
 </html>

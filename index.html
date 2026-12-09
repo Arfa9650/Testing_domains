@@ -3,15 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sleeknote Test Pages</title>
-  <style>
-    :root { color-scheme: light; font-family: system-ui, sans-serif; }
-    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f6f7f9; color: #18202a; }
-    main { text-align: center; }
-    h1 { font-size: 1.25rem; font-weight: 600; }
-    nav { display: flex; gap: 0.75rem; justify-content: center; }
-    a { color: #18202a; }
-  </style>
+  <title>Testing store</title>
+  <link rel="stylesheet" href="/assets/site.css">
   <!-- Start of Sleeknote signup and lead generation tool - www.sleeknote.com -->
   <script id="sleeknoteScript" type="text/javascript">
     (function () {
@@ -26,15 +19,18 @@
   <!-- End of Sleeknote signup and lead generation tool - www.sleeknote.com -->
   <!-- Push notifications loader -->
   <script src="https://cdn.staging.pushpine.com/loader/v1.js" async data-account-id="01a1a0f8-d9b8-7641-b1c8-876f1c0e6319" data-website-id="01a1a32a-72d9-71ac-aa05-8972451863d2" data-token="d3b6a3b60ce71a3542690c506c57421c384b8442daa75587781ca50a436e5036" data-config-version="1" data-stub-path="/push-sw.js" data-stub-scope="/push-sw/"></script>
+  <script src="/assets/site.js" defer></script>
 </head>
-<body>
-  <main>
-    <h1>Sleeknote test pages</h1>
-    <nav aria-label="Test pages">
-      <a href="/page-one.html">Page one</a>
-      <a href="/page-two.html">Page two</a>
-      <a href="/shop.html">Event simulator</a>
-    </nav>
-  </main>
+<body data-page="home">
+<main>
+  <section>
+    <h1>Testing store</h1>
+    <p class="muted">A small fake shop for testing Pushpine abandonment pushes. Every action below fires a real <code>pushpine.track()</code> event.</p>
+    <p><b>Case 1, abandoned cart:</b> add a product to the cart, then leave. The push should link to the cart page.<br>
+    <b>Case 2, browse abandonment:</b> open a product page, then leave without adding it. The push should link to that product page.</p>
+    <p class="muted">Subscribe first on the <a href="/shop.html">Simulator</a> page. Received pushes are checked on the <a href="/inbox.html">Inbox</a> page.</p>
+  </section>
+  <div class="grid" id="catalog"></div>
+</main>
 </body>
 </html>

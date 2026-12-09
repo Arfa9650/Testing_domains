@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cart · Testing store</title>
+  <link rel="stylesheet" href="/assets/site.css">
+  <!-- Push notifications loader -->
+  <script src="https://cdn.staging.pushpine.com/loader/v1.js" async data-account-id="01a1a0f8-d9b8-7641-b1c8-876f1c0e6319" data-website-id="01a1a32a-72d9-71ac-aa05-8972451863d2" data-token="d3b6a3b60ce71a3542690c506c57421c384b8442daa75587781ca50a436e5036" data-config-version="1" data-stub-path="/push-sw.js" data-stub-scope="/push-sw/"></script>
+  <script src="/assets/site.js" defer></script>
+</head>
+<body data-page="cart">
+<main>
+  <p id="restored" class="ok" hidden></p>
+  <section>
+    <div class="row between"><h1>Cart</h1><span class="muted mono" id="cart-id"></span></div>
+    <table><tbody id="cart-body"></tbody></table>
+    <div class="row between" style="margin-top:.75rem">
+      <b id="cart-total"></b>
+      <button class="primary" id="start">Start checkout</button>
+    </div>
+  </section>
+  <section id="review" hidden>
+    <h2>Review order</h2>
+    <p>Sent <code>checkout_started</code>. Leave now to test abandoned checkout, or place the order (<span id="review-total"></span>).</p>
+    <button class="primary" id="place">Place order</button>
+  </section>
+</main>
+</body>
+</html>
